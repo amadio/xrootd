@@ -56,6 +56,7 @@
 #include "XrdCms/XrdCmsCluster.hh"
 #include "XrdCms/XrdCmsConfig.hh"
 #include "XrdCms/XrdCmsManager.hh"
+#include "XrdCms/XrdCmsMetrics.hh"
 #include "XrdCms/XrdCmsMeter.hh"
 #include "XrdCms/XrdCmsNode.hh"
 #include "XrdCms/XrdCmsPrepare.hh"
@@ -69,6 +70,8 @@
 #include "XrdCms/XrdCmsSupervisor.hh"
 #include "XrdCms/XrdCmsTrace.hh"
 #include "XrdCms/XrdCmsUtils.hh"
+
+#include "XrdMetrics/XrdMetricsConfig.hh"
 
 #include "XrdNet/XrdNetOpts.hh"
 #include "XrdNet/XrdNetUtils.hh"
@@ -351,6 +354,15 @@ int XrdCmsConfig::Configure1(int argc, char **argv, char *cfn)
 //
    XrdOucEnv::Export("XRDROLE", myRole);
    XrdOucEnv::Export("XRDROLETYPE", myRType);
+
+// Load the process-wide metrics configuration. The daemon sets the global
+// labels, with the role, at the end of its initialization.
+//
+   XrdMetrics::Config::Instance().Load(ConfigFN, &Say);
+
+// Register the clustering metrics.
+//
+   XrdCms::RegisterMetrics();
 
 // For managers, make sure that we have a well designated port.
 // For servers or supervisors, force an ephemeral port to be used.

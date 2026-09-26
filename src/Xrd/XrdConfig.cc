@@ -64,6 +64,8 @@
 #include "Xrd/XrdStats.hh"
 #include "Xrd/XrdTrace.hh"
 
+#include "XrdMetrics/XrdMetricsConfig.hh"
+
 #include "XrdNet/XrdNetAddr.hh"
 #include "XrdNet/XrdNetIdentity.hh"
 #include "XrdNet/XrdNetIF.hh"
@@ -540,7 +542,13 @@ int XrdConfig::Configure(int argc, char **argv)
 
 // Set the site name if we have one
 //
-   if (mySitName) mySitName = XrdOucSiteName::Set(mySitName, 63);
+   if (mySitName)
+      {const char *sitArg = mySitName;
+       mySitName = XrdOucSiteName::Set(sitArg, 63);
+       if (strcmp(mySitName, sitArg))
+          Log.Emsg("Config", "sitename contains invalid characters or is too "
+                   "long; using '", mySitName, "'.");
+      }
 
 // Drop into non-privileged state if so requested
 //
@@ -686,6 +694,11 @@ int XrdConfig::Configure(int argc, char **argv)
       {XrdTrace.What = TRACE_ALL;
        XrdSysThread::setDebug(&Log);
       }
+
+// Load the process-wide metrics configuration now: the config file has been
+// parsed. The global labels are set at the end of Setup().
+//
+   XrdMetrics::Config::Instance().Load(ConfigFN, &Log);
 
 // Setup the admin path now
 //
@@ -1402,6 +1415,14 @@ int XrdConfig::Setup(char *dfltp, char *libProt)
    PortTCP = ProtInfo.Port = XrdNetTCP->Port();
    XrdOucEnv::Export("XRDPORT", PortTCP);
    ProtInfo.Stats->SetPort(PortTCP);
+
+// All the protocols and their plugins are loaded: set the global labels of the
+// metrics and freeze them. The role of the server is known only now (the file
+// system exports XRDROLE), and nothing has read the metrics yet: the report
+// thread starts below, and the server accepts no connection before the end of
+// the configuration.
+//
+   XrdMetrics::Config::Instance().ApplyGlobalLabels(&Log);
 
 // Now check if we have to setup automatic reporting
 //
@@ -2365,7 +2386,11 @@ int XrdConfig::xsit(XrdSysError *eDest, XrdOucStream &Config)
 
     if (mySitName) eDest->Emsg("Config", "sitename already specified, using '",
                                mySitName, "'.");
-       else mySitName = XrdOucSiteName::Set(val, 63);
+       else {mySitName = XrdOucSiteName::Set(val, 63);
+             if (strcmp(mySitName, val))
+                eDest->Emsg("Config", "sitename contains invalid characters or "
+                            "is too long; using '", mySitName, "'.");
+            }
     return 0;
 }
 

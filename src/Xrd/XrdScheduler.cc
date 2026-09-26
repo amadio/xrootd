@@ -41,6 +41,7 @@
 
 #include "Xrd/XrdJob.hh"
 #include "Xrd/XrdScheduler.hh"
+#include "XrdMetrics/XrdMetricsRegistry.hh"
 #include "XrdOuc/XrdOucTrace.hh"    // For ABI compatibility only!
 #include "XrdSys/XrdSysError.hh"
 #include "XrdSys/XrdSysLogger.hh"
@@ -760,6 +761,44 @@ void XrdScheduler::Init(int minw, int maxw, int maxi)
    firstPID    =  0;
    WorkFirst = WorkLast = TimerQueue = 0;
 }
+
+/******************************************************************************/
+/*                       R e g i s t e r M e t r i c s                        */
+/******************************************************************************/
+
+// Give the metrics of the scheduler to the registry. All the fields stay plain
+// scheduler ints in their historical layout (the installed header is an ABI
+// contract) and are surfaced read-only via observed metrics that read the int
+// at scrape time.
+//
+// The constructor does not do this: the library has a global scheduler
+// object, so each program which uses the library would show the metrics of a
+// scheduler which it does not run. The daemon calls this for the scheduler
+// which it runs (XrdStats::RegisterMetrics). The scheduler must live as long
+// as the process then.
+//
+void XrdScheduler::RegisterMetrics()
+{
+   XrdMetrics::Subsystem& subsystem = XrdMetrics::GetCollector("xrootd").subsystem("sched");
+   subsystem.observeCounter<std::uint64_t>("jobs_total", "jobs scheduled")
+     .add({}, [this]{return (uint64_t)num_Jobs;});
+   subsystem.observeCounter<std::uint64_t>("threads_created_total", "worker threads created")
+     .add({}, [this]{return (uint64_t)num_TCreate;});
+   subsystem.observeCounter<std::uint64_t>("threads_destroyed_total", "worker threads destroyed")
+     .add({}, [this]{return (uint64_t)num_TDestroy;});
+   subsystem.observeCounter<std::uint64_t>("thread_limit_hits_total", "times the worker-thread maximum was reached")
+     .add({}, [this]{return (uint64_t)num_Limited;});
+
+   subsystem.observeGauge<std::int64_t>("threads", "worker threads")
+     .add({}, [this]{return (int64_t)num_Workers;});
+   subsystem.observeGauge<std::int64_t>("threads_idle", "idle worker threads")
+     .add({}, [this]{return (int64_t)idl_Workers;});
+   subsystem.observeGauge<std::int64_t>("jobs_in_queue", "jobs waiting in the queue")
+     .add({}, [this]{return (int64_t)num_JobsinQ;});
+   subsystem.observeGauge<std::int64_t>("jobs_in_queue_max", "longest queue length seen")
+     .add({}, [this]{return (int64_t)max_QLength;});
+}
+
 
 /******************************************************************************/
 /*                             t r a c e E x i t                              */

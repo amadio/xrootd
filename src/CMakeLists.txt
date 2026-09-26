@@ -122,6 +122,7 @@ if( NOT XRDCL_ONLY )
   add_subdirectory( XrdHttpS3 )
   add_subdirectory( XrdHttpTapeApi )
   add_subdirectory( XrdHttpTpc )
+  add_subdirectory( XrdHttpMetricsExporter )
 
   add_subdirectory( XrdMacaroons )
   add_subdirectory( XrdVoms )

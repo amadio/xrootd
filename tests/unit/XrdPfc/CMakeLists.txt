@@ -1,3 +1,14 @@
+# XrdPfc is a loadable module, so the self-contained CacheMetrics source is
+# compiled directly into the test; it only needs the header-only
+# registry/instruments and the serializer from XrdUtils.
+add_unit_tests(metrics
+  SOURCES
+    XrdPfcMetrics.cc
+    ${CMAKE_SOURCE_DIR}/src/XrdPfc/XrdPfcMetrics.cc
+  LIBRARIES
+    XrdUtils
+)
+
 # The tested code links XrdServer, which a client-only build does not have
 if(NOT TARGET XrdServer)
   return()

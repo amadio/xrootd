@@ -6,6 +6,7 @@ endif()
 add_unit_tests(
   SOURCES
     XrdOssWrapper.cc
+    XrdOssMetrics.cc
   LIBRARIES
     XrdServer
     XrdUtils

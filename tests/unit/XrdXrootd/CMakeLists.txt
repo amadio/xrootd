@@ -10,6 +10,7 @@ add_unit_tests(
     XrdXrootdFileStats.cc
     XrdXrootdMonitor.cc
     XrdXrootdRedirHelper.cc
+    XrdXrootdStats.cc
   LIBRARIES
     XrdServer
     XrdUtils

@@ -27,6 +27,7 @@
 /* specific prior written permission of the institution or contributor.       */
 /******************************************************************************/
 
+#include <chrono>
 #include <poll.h>
  
 #include "XrdVersion.hh"
@@ -376,7 +377,7 @@ int XrdXrootdProtocol::Process(XrdLink *lp) // We ignore the argument here
    if (Resume)
       {if (myBlen && (rc = getData("data", myBuff, myBlen)) != 0) return rc;
           else if ((rc = (*this.*Resume)()) != 0) return rc;
-                  else {Resume = 0; return 0;}
+                  else {Resume = 0; ReqEnd(); return 0;}
       }
 
 // Read the next request header
@@ -452,6 +453,51 @@ int XrdXrootdProtocol::Process(XrdLink *lp) // We ignore the argument here
 /******************************************************************************/
   
 int XrdXrootdProtocol::Process2()
+{
+// Measure the duration of the request. A return code of zero means that the
+// request is complete, unless a function called ReqDefer(). A positive return
+// code with a resume point means that the request waits for data from the
+// link; Process() then ends the measurement. Any other result drops it.
+//
+   ReqBegin();
+   int rc = Process2Xeq();
+   if (!rc) ReqEnd();
+      else if (rc < 0 || !Resume) ReqDefer();
+   return rc;
+}
+
+/******************************************************************************/
+/*            R e q u e s t   d u r a t i o n   m e a s u r e m e n t         */
+/******************************************************************************/
+
+namespace
+{
+inline long long SteadyNow()
+{
+   return std::chrono::duration_cast<std::chrono::nanoseconds>(
+          std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+}
+
+void XrdXrootdProtocol::ReqBegin()
+{
+   reqOp  = XrdXrootdStats::ClassOf(Request.header.requestid);
+   reqBeg = SteadyNow();
+}
+
+void XrdXrootdProtocol::ReqEnd()
+{
+   if (reqOp < 0) return;
+   XrdXrootdStats::ObserveDuration(reqOp, Link->hasBridge(),
+                                   (SteadyNow() - reqBeg) * 1e-9);
+   reqOp = -1;
+}
+
+/******************************************************************************/
+/*                   p r i v a t e   P r o c e s s 2 X e q                    */
+/******************************************************************************/
+
+int XrdXrootdProtocol::Process2Xeq()
 {
 // If we are verifying requests, see if this request needs to be verified
 //
@@ -592,9 +638,16 @@ int XrdXrootdProtocol::Process2()
           default:            break;
          }
 
-// Update misc stats count
+// Update misc stats count, plus the per-operation metadata/admin counter. A
+// "set" request on a bridged link is not an operation of the client: XrdHttp
+// sends it itself, to report the user agent of each connection to the
+// monitoring, and HTTP has no request that maps to it. Counting it would add
+// one "set" for each HTTP connection.
 //
-   SI->Bump(SI->miscCnt);
+   if (Request.header.requestid != kXR_set || !Link->hasBridge())
+      {SI->Bump(SI->miscCnt);
+       SI->BumpAdminOp(Request.header.requestid);
+      }
 
 // Now process whatever we have
 //
@@ -1488,6 +1541,8 @@ void XrdXrootdProtocol::Reset()
    pmHandle           = 0;
    ResumePio          = 0;
    Resume             = 0;
+   reqBeg             = 0;
+   reqOp              = -1;
    myBuff             = (char *)&Request;
    myBlen             = sizeof(Request);
    myBlast            = 0;

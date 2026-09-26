@@ -301,6 +301,7 @@ int XrdXrootdProtocol::do_Bind()
 // Update misc stats count
 //
    SI->Bump(SI->miscCnt);
+   SI->BumpAdminOp(kXR_bind);
 
 // Check if binds need to occur on a TLS connection.
 //
@@ -533,8 +534,9 @@ int XrdXrootdProtocol::do_CKsum(int canit)
        args[2] = 0;
       }
 
-// Preform the actual function
+// Preform the actual function. The job sends the response, maybe later.
 //
+   ReqDefer();
    return JobCKS->Schedule(argp->buff, (const char **)args, &Response,
                   ((CapVer & kXR_vermask) >= kXR_ver002 ? 0 : JOB_Sync));
 }
@@ -678,6 +680,7 @@ int XrdXrootdProtocol::do_Close()
 // Keep statistics
 //
    SI->Bump(SI->miscCnt);
+   SI->BumpAdminOp(kXR_close);
 
 // Find the file object
 //
@@ -972,6 +975,7 @@ int XrdXrootdProtocol::do_Endsess()
 // Update misc stats count
 //
    SI->Bump(SI->miscCnt);
+   SI->BumpAdminOp(kXR_endsess);
 
 // Extract out the FD and Instance from the session ID
 //
@@ -1411,6 +1415,10 @@ int XrdXrootdProtocol::do_Offload(int (XrdXrootdProtocol::*Invoke)(),int pathID)
 // Grab the stream ID
 //
    Response.StreamID(streamID);
+
+// The bound stream sends the response, so this path cannot give the duration
+//
+   ReqDefer();
 
 // Try to schedule this operation. In order to maximize the I/O overlap, we
 // will wait until the stream gets control and will have a chance to start
@@ -1885,6 +1893,7 @@ int XrdXrootdProtocol::do_Ping()
 // Keep Statistics
 //
    SI->Bump(SI->miscCnt);
+   SI->BumpAdminOp(kXR_ping);
 
 // This is a basic nop
 //
@@ -2130,6 +2139,7 @@ int XrdXrootdProtocol::do_Protocol()
 // Keep Statistics
 //
    SI->Bump(SI->miscCnt);
+   SI->BumpAdminOp(kXR_protocol);
 
 // Determine which response to provide
 //
@@ -2678,6 +2688,7 @@ int XrdXrootdProtocol::do_Read()
                }
             if (aioP)
                {if (!IO.File->aioFob) IO.File->aioFob = new XrdXrootdAioFob;
+                ReqDefer(); // The aio task sends the response
                 aioP->Read(IO.Offset, IO.IOLen);
                 return 0;
                }
@@ -3464,8 +3475,9 @@ int XrdXrootdProtocol::do_WriteAio()
        return do_WriteAll();
       }
 
-// Issue the write request
+// Issue the write request. The aio task sends the response.
 //
+   ReqDefer();
    return aioP->Write(IO.Offset, IO.IOLen);
 }
 
@@ -4049,6 +4061,7 @@ int XrdXrootdProtocol::fsError(int rc, char opC, XrdOucErrInfo &myError,
 //
    if (rc == SFS_STARTED)
       {SI->stallCnt++;
+       ReqDefer(); // The callback sends the response
        if (ecode <= 0) ecode = 1800;
        TRACEI(STALL, Response.ID() <<"delaying client up to " <<ecode <<" sec");
        rc = Response.Send(kXR_waitresp, ecode, eMsg);

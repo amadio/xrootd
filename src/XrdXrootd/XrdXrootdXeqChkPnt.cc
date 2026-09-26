@@ -58,6 +58,7 @@ int XrdXrootdProtocol::do_ChkPnt()
 // Keep statistics
 //
    SI->Bump(SI->miscCnt);
+   SI->BumpAdminOp(kXR_chkpoint);
 
 // The kXR_ckpXeq is far to complicated to process here so we do it elsewhere.
 //

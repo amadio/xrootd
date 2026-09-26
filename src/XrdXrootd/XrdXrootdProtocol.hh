@@ -589,6 +589,19 @@ static const int Terminate = 3;  // linkWait: thread should immediately exit
 XrdXrootdWVInfo           *wvInfo;
 int                       (XrdXrootdProtocol::*ResumePio)(); //Used by Offload
 int                       (XrdXrootdProtocol::*Resume)();
+
+// Measurement of the duration of the current request, for the histogram
+// xrootd_request_duration_seconds. Only the thread that serves the link uses
+// these. ReqBegin() starts the measurement, ReqEnd() records it when the
+// response is complete, and ReqDefer() drops it when another thread or a later
+// event will send the response.
+//
+long long                  reqBeg;       // Steady clock at the start, in ns
+signed char                reqOp;        // Class of the request, <0 when idle
+void                       ReqBegin();
+void                       ReqEnd();
+void                       ReqDefer() {reqOp = -1;}
+int                        Process2Xeq();
 XrdXrootd::IOParms         IO;
 
 // Buffer resize control area

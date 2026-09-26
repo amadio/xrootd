@@ -52,6 +52,7 @@
 #include "XrdNet/XrdNetPMarkCfg.hh"
 #include "XrdNet/XrdNetSocket.hh"
 #include "XrdOuc/XrdOuca2x.hh"
+#include "XrdMetrics/XrdMetricsRegistry.hh"
 #include "XrdOuc/XrdOucEnv.hh"
 #include "XrdOuc/XrdOucProg.hh"
 #include "XrdOuc/XrdOucReqID.hh"
@@ -172,6 +173,35 @@ static const int asNoCache = 0x02;
 /******************************************************************************/
 /*                             C o n f i g u r e                              */
 /******************************************************************************/
+
+namespace
+{
+// Report the configuration which a client gets with "query config" (do_Qconf)
+// also as metrics. The numbers are in server_config, by name; a limit which is
+// 0 is not set and has no series. The texts are the labels of
+// server_config_info, with the same text as the answer to the query, and an
+// empty label for a feature which the server does not have.
+//
+void ConfigMetrics(std::initializer_list<std::pair<const char*, long long>> limits)
+{
+   XrdMetrics::Subsystem& subsystem = XrdMetrics::GetCollector("xrootd").subsystem("");
+
+   auto& cfg = subsystem.gaugeFamily<std::int64_t>("server_config",
+               "configured limits of the server, as in \"query config\"", {"name"});
+   for (const auto& limit : limits)
+       if (limit.second > 0) cfg.labels({limit.first}) = limit.second;
+
+   auto text = [](const char *var)
+               {const char *val = getenv(var);
+                return std::string(val ? val : "");
+               };
+   subsystem.gaugeFamily<std::int64_t>("server_config_info",
+             "configured features of the server, as in \"query config\"",
+             {"role", "tpc", "tpcdlg", "chksum"})
+            .labels({text("XRDROLE"), text("XRDTPC"), text("XRDTPCDLG"),
+                     text("XRD_CSLIST")}) = 1;
+}
+}
 
 int XrdXrootdProtocol::Configure(char *parms, XrdProtocol_Config *pi)
 {
@@ -557,6 +587,15 @@ int XrdXrootdProtocol::Configure(char *parms, XrdProtocol_Config *pi)
 // Finally note whether or not we have TLS enabled
 //
    if (tlsCtx) myRole |= kXR_haveTLS;
+
+// The configuration is complete, so the metrics can report it
+//
+   ConfigMetrics({{"bind_max",      maxStreams-1},
+                  {"pio_max",       maxPio+1},
+                  {"readv_ior_max", maxReadv_ior},
+                  {"readv_iov_max", XrdProto::maxRvecsz},
+                  {"tls_port",      tlsPort},
+                  {"window",        Window}});
 
 // Return success
 //

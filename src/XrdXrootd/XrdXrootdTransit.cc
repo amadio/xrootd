@@ -311,6 +311,17 @@ void XrdXrootdTransit::Init(XrdXrootd::Bridge::Result *respP, // Private
    Client->tident = Client->pident = Link->ID;
    Client->addrInfo = addrP;
 
+// Count the session as a login. A bridged client (e.g. HTTP) has no kXR_login
+// and no kXR_auth, so do_Login() and do_Auth() do not count it. The session
+// is authenticated when the protocol of the bridge gives the name of the
+// client, for example from a certificate. A client which only has a token is
+// authorized for each request and has no name here, so it counts as a login
+// without authentication.
+//
+   SI->Bump(SI->LoginAT);
+   if (seceP && seceP->name && *seceP->name) SI->Bump(SI->LoginAU);
+      else SI->Bump(SI->LoginUA);
+
 // Allocate a monitoring object, if needed for this connection and record login.
 // A bridged (e.g. HTTP) client has no kXR_login, so do_Login() does not run.
 // Thus, build the same monitoring info here: the CGI that ends the user
@@ -623,6 +634,7 @@ bool XrdXrootdTransit::ReqWrite(char *xdataP, int xdataL)
    myBuff  = wBuff = xdataP;
    myBlast = wBLen = xdataL;
    Resume = &XrdXrootdProtocol::do_WriteSpan;
+   ReqBegin(); // This write does not go through Process2()
    return true;
 }
   

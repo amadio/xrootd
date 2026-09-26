@@ -80,6 +80,33 @@ int              Stats(XrdXrootdResponse &resp, const char *opts);
 //! is unchanged.
 void             RegisterMetrics();
 
+//! Increment the per-operation counter for a metadata/admin request (those that
+//! otherwise fold into miscCnt). Indexed by request id; a no-op for requests
+//! without a registered series. Cheap cached-pointer deref on the hot path.
+void             BumpAdminOp(int reqid);
+
+//! Classes of requests for the histogram of request durations. The class is
+//! the value of the label "op". Requests of low rate share a class, to keep
+//! the number of series low.
+enum ReqClass : signed char
+     {rcNone = -1,
+      rcOpen = 0, rcClose,   rcRead,   rcReadV, rcWrite,   rcWriteV, rcSync,
+      rcStat,     rcDirlist, rcLocate, rcQuery, rcPrepare, rcModify,
+      rcLogin,    rcOther,
+      rcCount
+     };
+
+//! @return the class of a request id, or rcNone for an id that is not a request.
+static ReqClass  ClassOf(int reqid);
+
+//! Record the duration of a request that got its response. The cost is one
+//! search in the bucket bounds and three atomic updates; there is no lock
+//! after the first request of a class.
+//! @param rc      the class of the request (a value out of range is ignored).
+//! @param http    true for a request that came through the HTTP bridge.
+//! @param seconds the duration.
+static void      ObserveDuration(int rc, bool http, double seconds);
+
                  XrdXrootdStats(XrdStats *sp);
                 ~XrdXrootdStats() {}
 private:

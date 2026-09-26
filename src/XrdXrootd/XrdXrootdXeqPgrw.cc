@@ -189,6 +189,7 @@ int XrdXrootdProtocol::do_PgRead()
             }
          if (aioP)
             {if (!IO.File->aioFob) IO.File->aioFob = new XrdXrootdAioFob;
+             ReqDefer(); // The aio task sends the response
              aioP->Read(IO.Offset, IO.IOLen);
              return 0;
             }
@@ -453,8 +454,9 @@ bool XrdXrootdProtocol::do_PgWAIO(int &rc)
        return false;
       }
 
-// Issue the write request
+// Issue the write request. The aio task sends the response.
 //
+   ReqDefer();
    rc = aioP->Write(IO.Offset, IO.IOLen);
    return true;
 }

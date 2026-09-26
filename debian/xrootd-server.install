@@ -7,6 +7,7 @@
 /usr/bin/mpxstats
 /usr/bin/wait41
 /usr/bin/xrdacctest
+/usr/bin/xrdmoncollect
 /usr/bin/xrdpfc_print
 /usr/bin/xrdpwdadmin
 /usr/bin/xrdsssadmin
@@ -26,5 +27,6 @@
 /etc/logrotate.d/xrootd
 /etc/xrootd/config.d
 /etc/xrootd/*.cfg
+/etc/xrootd/*.cfg.example
 /var/log/xrootd
 /var/spool/xrootd

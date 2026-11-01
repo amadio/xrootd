@@ -1,2 +1,3 @@
 add_subdirectory(XrdHttpMetricsExporter)
+add_subdirectory(XrdMonCollect)
 add_subdirectory(XrdSecgsi)

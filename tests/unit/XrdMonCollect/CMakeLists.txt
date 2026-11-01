@@ -1,0 +1,22 @@
+add_unit_tests(
+  SOURCES
+    XrdMonBulk.cc
+    XrdMonCompat.cc
+    XrdMonDecode.cc
+    XrdMonDiskCache.cc
+    XrdMonFilter.cc
+    XrdMonMemory.cc
+    XrdMonOtlp.cc
+    XrdMonShovelFrame.cc
+    XrdMonStomp.cc
+    XrdMonStompSink.cc
+    XrdMonUtil.cc
+    ${CMAKE_SOURCE_DIR}/src/XrdApps/XrdMonCollect/XrdMonDiskCache.cc
+    ${CMAKE_SOURCE_DIR}/src/XrdApps/XrdMonCollect/XrdMonMemory.cc
+    ${CMAKE_SOURCE_DIR}/src/XrdApps/XrdMonCollect/XrdMonOtlp.cc
+    ${CMAKE_SOURCE_DIR}/src/XrdApps/XrdMonCollect/XrdMonStomp.cc
+    ${CMAKE_SOURCE_DIR}/src/XrdApps/XrdMonCollect/XrdMonStompSink.cc
+  LIBRARIES
+    XrdAppUtils
+    XrdUtils
+)

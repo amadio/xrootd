@@ -1,11 +1,14 @@
+#include "Xrd/XrdMonRoll.hh"
 #include "XrdHttpReq.hh"
 #include "XrdMetrics/XrdMetricsFamily.hh"
 #include "XrdMetrics/XrdMetricsInstrument.hh"
 #include "XrdSys/XrdSysRAtomic.hh"
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <string>
+#include <vector>
 
 class XrdXrootdGStream;
 class XrdSysLogger;
@@ -50,10 +53,20 @@ class XrdHttpMon {
       RAtomic_uint64_t duration_us{0};   // sum of operation duration in microseconds
     };
 
-    static void Initialize(XrdSysLogger* logP, XrdXrootdGStream* gStream);
+    static void Initialize(XrdSysLogger* logP, XrdXrootdGStream* gStream, XrdMonRoll *mrollP);
     static void* Start(void*);
     static void Record(XrdHttpReq &req, int code);
     static bool IsInitialized() { return isInitialized; }
+
+    // Record the end of a request, with the response complete or the
+    // connection lost: the duration of the request for the standard metric
+    // http_server_request_duration_seconds. XrdHttpReq::reset() calls this
+    // before it clears the request. Without the group "http_server"
+    // (metrics.standard) this is one test of a pointer.
+    static inline void RecordEnd(const XrdHttpReq &req, bool https) {
+        if (auto *fam = stdDuration.load(std::memory_order_relaxed))
+            ObserveDuration(*fam, req, https);
+    }
 
   private:
     // Global stats table
@@ -64,12 +77,21 @@ class XrdHttpMon {
     static XrdMetrics::Counter<std::uint64_t>* verbMetric[XrdHttpReq::ReqType::rtCount];
     static XrdMetrics::Counter<std::uint64_t>* statusMetric[StatusCodes::sc_Count];
 
+    // The counters of the summary report (xrd.report), which XrdMonRoll reads.
+    // They stay beside the native counters until the summary report gets its
+    // HTTP statistics from the registry.
+    static RAtomic_uint64_t verbCounters[XrdHttpReq::ReqType::rtCount];
+    static RAtomic_uint64_t statusCounters[StatusCodes::sc_Count];
+    static std::vector<XrdMonRoll::Item> statsSchema;
+
     // Static members for monitoring configuration
     static XrdXrootdGStream* gStream;
+    static XrdMonRoll* mrollP;
     static std::chrono::seconds flushPeriod;
 
     // Flags to track which monitoring types are enabled
     static bool hasGStream;  // True if gStream monitoring is enabled (needs detailed metrics)
+    static bool hasMonRoll;  // True if MonRoll summary monitoring is enabled (needs simple counters)
     static bool isInitialized;  // True if monitoring has been initialized
 
     static void RecordErrProt(XrdHttpReq::ReqType op, StatusCodes sc, std::chrono::steady_clock::duration duration);
@@ -93,12 +115,20 @@ class XrdHttpMon {
     }
     static inline void RecordMetricVerb(XrdHttpReq::ReqType op) {
         if (verbMetric[op]) ++(*verbMetric[op]);
+        if (hasMonRoll) verbCounters[op]++;
     }
     static inline void RecordMetricStatus(StatusCodes sc) {
         if (statusMetric[sc]) ++(*statusMetric[sc]);
+        if (hasMonRoll) statusCounters[sc]++;
     }
 
     static StatusCodes ToStatusCode(int code);
+
+    // The family of http_server_request_duration_seconds, or null when the
+    // group "http_server" is off. Only RecordEnd() reads it.
+    static std::atomic<XrdMetrics::HistogramFamily*> stdDuration;
+    static void ObserveDuration(XrdMetrics::HistogramFamily &fam,
+                                const XrdHttpReq &req, bool https);
 
     static std::string GetMonitoringJson();
 

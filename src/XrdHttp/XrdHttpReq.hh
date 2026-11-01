@@ -415,6 +415,13 @@ public:
 
   XrdHttpMonState monState;
 
+  /// The last final status which was sent for this request, or -1; and the
+  /// HTTP version of the request line (0 = not known, 1 = 1.0, 2 = 1.1).
+  /// XrdHttpMon uses them when the request ends.
+  int monCode = -1;
+  bool monNetErr = false;   ///< the response could not be sent
+  signed char httpVersion = 0;
+
   /// Crunch an http request.
   /// Return values:
   ///  0->call Process again

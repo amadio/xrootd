@@ -38,6 +38,7 @@
  */
 #include "XrdVersion.hh"
 #include "XrdHttpReq.hh"
+#include "XrdHttpMon.hh"
 #include "XrdHttpTrace.hh"
 #include "XrdHttpExtHandler.hh"
 #include "XrdHttpHeaderUtils.hh"
@@ -373,6 +374,10 @@ int XrdHttpReq::parseFirstLine(char *line, int len) {
     parseResource(val);
 
     *p = ' ';
+
+    // The protocol version, for the monitoring
+    httpVersion = !strncmp(p + 1, "HTTP/1.1", 8) ? 2
+                : !strncmp(p + 1, "HTTP/1.0", 8) ? 1 : 0;
 
     // Xlate the known header lines
     if (!strcmp(key, "GET")) {
@@ -2796,6 +2801,10 @@ void XrdHttpReq::reset() {
   // The next request must not wait for these bytes.
   if (prot) prot->ResumeBytes = 0;
 
+  // The request is complete: give its duration to the monitoring, before the
+  // state of the request is cleared.
+  XrdHttpMon::RecordEnd(*this, prot && prot->isHTTPS());
+
   //if (xmlbody) xmlFreeDoc(xmlbody);
   readRangeHandler.reset();
   readClosing = false;
@@ -2887,6 +2896,9 @@ void XrdHttpReq::reset() {
   m_want_repr_digest.clear();
 
   monState = XrdHttpMonState::NEW;
+  monCode = -1;
+  monNetErr = false;
+  httpVersion = 0;
   startTime = std::chrono::steady_clock::time_point::min();
 }
 

@@ -15,6 +15,7 @@ target_sources(XrdServer
     XrdOssCopy.cc    XrdOssCopy.hh
     XrdOssCreate.cc
                      XrdOssOpaque.hh
+    XrdOssMetrics.cc XrdOssMetrics.hh
     XrdOssMio.cc     XrdOssMio.hh
                      XrdOssMioFile.hh
     XrdOssMSS.cc

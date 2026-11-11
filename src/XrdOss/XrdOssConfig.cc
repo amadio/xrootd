@@ -49,6 +49,7 @@
 #include "XrdOss/XrdOssCache.hh"
 #include "XrdOss/XrdOssConfig.hh"
 #include "XrdOss/XrdOssError.hh"
+#include "XrdOss/XrdOssMetrics.hh"
 #include "XrdOss/XrdOssMio.hh"
 #include "XrdOss/XrdOssOpaque.hh"
 #include "XrdOss/XrdOssSpace.hh"
@@ -416,6 +417,18 @@ int XrdOssSys::Configure(const char *configfn, XrdSysError &Eroute,
       {if ((retc = XrdSysThread::Run(&tid, XrdOssCacheScan,
                                     (void *)&cscanint, 0, "space scan")))
           Eroute.Emsg("Config", retc, "create space scan thread");
+
+// Start the space metrics. A program which turns the space scan off (the
+// cmsd, the purge of the frm) handles the space itself and gets no metrics.
+// Without an exported path, DPList has only a placeholder.
+//
+       if (!NoGo)
+          {std::vector<XrdOssMetrics::Path> paths;
+           if (RPList.First())
+              for (OssDPath *dP = DPList; dP; dP = dP->Next)
+                  paths.push_back({dP->Path1, dP->Path2});
+           XrdOssMetrics::Start(std::move(paths), Eroute);
+          }
       }
 
 // Display the final config if we can continue

@@ -510,6 +510,7 @@ fi
 %{_mandir}/man8/frm_xfragent.8*
 %{_mandir}/man8/frm_xfrd.8*
 %{_mandir}/man8/mpxstats.8*
+%{_mandir}/man8/xrdmoncollect.8*
 %{_mandir}/man8/xrdpfc_print.8*
 %{_mandir}/man8/xrdpwdadmin.8*
 %{_mandir}/man8/xrdsssadmin.8*

@@ -1,0 +1,1453 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Prometheus data source with the metrics of xrootd and of the node_exporter",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "description": "The resources which an XRootD server uses, beside the resources of its node. It needs the metrics of xrootd (XrdMetrics) and of the Prometheus node_exporter of the same host. The dashboards for the roles of the server (data server, HTTP, proxy, cache, cluster manager) need only the metrics of xrootd.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "xrdmetrics"
+      ],
+      "title": "XRootD server dashboards",
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "XRootD share of the node",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "CPU share",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "CPU time of the xrootd process as a part of all the CPUs of the node. The largest value of the selected hosts.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.7
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max((sum by (host) (label_replace(rate(process_cpu_seconds_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))) / on (host) (count by (host) (label_replace(node_cpu_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",mode=\"idle\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Memory share",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Resident memory of the xrootd process as a part of the memory of the node. The largest value of the selected hosts.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.7
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max((sum by (host) (label_replace(process_resident_memory_bytes{job=~\"$job\",instance=~\"$instance\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))) / on (host) (sum by (host) (label_replace(node_memory_MemTotal_bytes{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Network share (out)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Bytes which xrootd sends as a part of all bytes which the network interfaces of the node send. A value much below 1 on a busy storage node means that another program uses the network.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max((sum by (host) (label_replace(rate(xrootd_link_bytes_total{job=~\"$job\",instance=~\"$instance\",network_io_direction=\"transmit\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))) / on (host) ((sum by (host) (label_replace(rate(node_network_transmit_bytes_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",device!~\"lo|veth.*|docker.*|br-.*|virbr.*|cni.*|flannel.*|cali.*\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))) > 0))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Node load per CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Load average of one minute, divided by the number of CPUs. Above 1, processes wait for a CPU or for I/O.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(sum by (host) (label_replace(node_load1{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\")) / on (host) (count by (host) (label_replace(node_cpu_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",mode=\"idle\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "CPU and memory",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "CPU: xrootd and the node",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "CPUs in use by the xrootd process (from process_cpu_seconds_total) and by all processes of the node (from node_cpu_seconds_total, all modes but idle). The third line is the number of CPUs of the node.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(process_cpu_seconds_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "xrootd {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_cpu_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",mode!=\"idle\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "node {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "count by (host) (label_replace(node_cpu_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",mode=\"idle\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "C",
+          "legendFormat": "CPUs {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "CPU of the node by mode",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "CPUs in use on the node, by mode. A high iowait with a low xrootd CPU shows that the storage devices limit the server.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 25,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host, mode) (label_replace(rate(node_cpu_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",mode!=\"idle\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "{{mode}} {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Memory: xrootd and the node",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Resident memory of the xrootd process, with the total, the available and the page cache memory of the node. A storage server needs page cache: when the available memory is low, reads go to the devices.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(process_resident_memory_bytes{job=~\"$job\",instance=~\"$instance\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "xrootd resident {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(node_memory_MemTotal_bytes{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "node total {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(node_memory_MemAvailable_bytes{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "C",
+          "legendFormat": "node available {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(node_memory_Cached_bytes{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "D",
+          "legendFormat": "node page cache {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Pressure of the node",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Part of the time in which some process waited for CPU, memory or I/O (pressure stall information of Linux). A node without /proc/pressure gives no data.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_pressure_cpu_waiting_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "cpu {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_pressure_memory_waiting_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "memory {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_pressure_io_waiting_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "C",
+          "legendFormat": "io {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "Network",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "panels": []
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Network bytes: xrootd and the node",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Bytes per second which xrootd sends and receives on its connections (xrootd_link_bytes_total), and which the network interfaces of the node send and receive. Virtual interfaces and the loopback are not counted, so local clients add to xrootd only.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(xrootd_link_bytes_total{job=~\"$job\",instance=~\"$instance\",network_io_direction=\"transmit\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "xrootd out {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_network_transmit_bytes_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",device!~\"lo|veth.*|docker.*|br-.*|virbr.*|cni.*|flannel.*|cali.*\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "node out {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(xrootd_link_bytes_total{job=~\"$job\",instance=~\"$instance\",network_io_direction=\"receive\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "C",
+          "legendFormat": "xrootd in {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_network_receive_bytes_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",device!~\"lo|veth.*|docker.*|br-.*|virbr.*|cni.*|flannel.*|cali.*\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "D",
+          "legendFormat": "node in {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "TCP: retransmits and listen queue",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Part of the TCP segments which the node sent again, and connections per second which the node dropped because a listen queue was full. Both are for the whole node.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "listen overflows.*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ops"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_netstat_Tcp_RetransSegs{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\")) / on (host) sum by (host) (label_replace(rate(node_netstat_Tcp_OutSegs{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "retransmits {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_netstat_TcpExt_ListenOverflows{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "listen overflows {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Connections: xrootd and the node",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Open connections of xrootd (xrootd_link_connections) and established TCP connections of the node. The difference is the connections of other programs, and the outgoing connections of xrootd (third-party copies, a proxy).",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 31
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(xrootd_link_connections_open{job=~\"$job\",instance=~\"$instance\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "xrootd {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(node_netstat_Tcp_CurrEstab{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "node established {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "File descriptors: xrootd and the node",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "File descriptors which the xrootd process has open, and which the node has allocated, with the limit of the node.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 31
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "node limit.*"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(process_open_fds{job=~\"$job\",instance=~\"$instance\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "xrootd {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(node_filefd_allocated{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "node allocated {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(node_filefd_maximum{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\"}, \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "C",
+          "legendFormat": "node limit {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "row",
+      "title": "Storage",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      },
+      "panels": []
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "File I/O of xrootd and disk I/O of the node",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Bytes per second which clients read and write through xrootd (xrootd_io_bytes_total), and which the block devices of the node read and write. Reads from the page cache are in xrootd only. Device-mapper devices are not counted, so that a byte is not counted two times.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(xrootd_io_bytes_total{job=~\"$job\",instance=~\"$instance\",op=~\"read|readv\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "A",
+          "legendFormat": "xrootd read {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_disk_read_bytes_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",device!~\"loop.*|ram.*|nbd.*|dm-.*|sr.*\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "B",
+          "legendFormat": "node disks read {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(xrootd_io_bytes_total{job=~\"$job\",instance=~\"$instance\",op=~\"write\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "C",
+          "legendFormat": "xrootd write {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (label_replace(rate(node_disk_written_bytes_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",device!~\"loop.*|ram.*|nbd.*|dm-.*|sr.*\"}[$__rate_interval]), \"host\", \"$1\", \"instance\", \"([^:]+)(:[0-9]+)?\"))",
+          "refId": "D",
+          "legendFormat": "node disks written {{host}}"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Busy time of the devices",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Part of the time in which each block device had I/O in progress. A value near 1 on a single disk means that the device is the limit.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "rate(node_disk_io_time_seconds_total{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",device!~\"loop.*|ram.*|nbd.*|dm-.*|sr.*\"}[$__rate_interval])",
+          "refId": "A",
+          "legendFormat": "{{instance}} {{device}}"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Free space of the file systems",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Space which a user without privileges can use, for each file system of the node. Pseudo file systems are not shown.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 48
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "node_filesystem_avail_bytes{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs|ramfs|autofs|fuse.*\"}",
+          "refId": "A",
+          "legendFormat": "{{instance}} {{mountpoint}}"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Used part of the file systems",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Part of each file system which is in use.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 48
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "1 - node_filesystem_avail_bytes{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs|ramfs|autofs|fuse.*\"} / node_filesystem_size_bytes{job=~\"$node_job\",instance=~\"($host)(:[0-9]+)?\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs|ramfs|autofs|fuse.*\"}",
+          "refId": "A",
+          "legendFormat": "{{instance}} {{mountpoint}}"
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": [
+    "xrootd",
+    "xrdmetrics",
+    "node_exporter"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1,
+        "regex": ""
+      },
+      {
+        "name": "job",
+        "label": "Job",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "query": {
+          "query": "label_values(xrootd_sched_threads, job)",
+          "refId": "StandardVariableQuery"
+        },
+        "definition": "label_values(xrootd_sched_threads, job)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "instance",
+        "label": "Instance",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "query": {
+          "query": "label_values(xrootd_sched_threads{job=~\"$job\"}, instance)",
+          "refId": "StandardVariableQuery"
+        },
+        "definition": "label_values(xrootd_sched_threads{job=~\"$job\"}, instance)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "query": {
+          "query": "label_values(xrootd_sched_threads{job=~\"$job\",instance=~\"$instance\"}, instance)",
+          "refId": "StandardVariableQuery"
+        },
+        "definition": "label_values(xrootd_sched_threads{job=~\"$job\",instance=~\"$instance\"}, instance)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": "[^:]+",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "regex": "/^([^:]+)/",
+        "hide": 2
+      },
+      {
+        "name": "node_job",
+        "label": "Job of the node_exporter",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "query": {
+          "query": "label_values(node_uname_info, job)",
+          "refId": "StandardVariableQuery"
+        },
+        "definition": "label_values(node_uname_info, job)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "XRootD Server and Node",
+  "uid": "xrootd-server-node",
+  "version": 1,
+  "weekStart": ""
+}

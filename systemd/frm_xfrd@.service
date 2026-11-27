@@ -1,6 +1,6 @@
 [Unit]
-Description=XRootD frm_xrfd daemon instance (%I)
-Documentation=man:frm_xrfd(8)
+Description=XRootD frm_xfrd daemon instance (%I)
+Documentation=man:frm_xfrd(8)
 Documentation=https://xrootd.org/docs.html
 After=network-online.target local-fs.target remote-fs.target time-sync.target
 Wants=network-online.target local-fs.target remote-fs.target time-sync.target
@@ -14,11 +14,11 @@ EnvironmentFile=-/etc/default/xrootd
 EnvironmentFile=-/etc/sysconfig/xrootd
 EnvironmentFile=-/etc/xrootd/environment
 EnvironmentFile=-/etc/xrootd/%i/environment
-ExecStart=/usr/bin/frm_xrfd -k fifo \
+ExecStart=/usr/bin/frm_xfrd -k fifo \
 	-a /run/xrootd -w /run/xrootd \
 	-c /etc/xrootd/xrootd-%i.cfg  \
-	-l /var/log/xrootd/frm_xrfd.log \
-	-s /run/xrootd/%i/frm_xrfd.pid -n %i
+	-l /var/log/xrootd/frm_xfrd.log \
+	-s /run/xrootd/%i/frm_xfrd.pid -n %i
 KillMode=control-group
 LimitNOFILE=524288
 PIDFile=/run/xrootd/%i/xrootd.pid

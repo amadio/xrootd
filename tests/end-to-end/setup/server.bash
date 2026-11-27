@@ -187,9 +187,9 @@ _setup_run() {
 # network, fails after SETUP_START_TIMEOUT seconds (30 by default), and the
 # daemon stops. With SETUP_PRELOAD, the daemon runs with that library
 # preloaded, and the other programs of the setup do not. SETUP_LOG_KEEP is the
-# value of the option -k, "fifo" by default. The daemon must not
-# keep the descriptors 3 and 4, on which BATS reads the output of the test
-# until all holders close them.
+# value of the option -k, "winch" by default, as in the systemd units. The
+# daemon must not keep the descriptors 3 and 4, on which BATS reads the output
+# of the test until all holders close them.
 _setup_daemon() {
     local daemon=
     if [[ "$1" == -b ]]; then
@@ -218,7 +218,7 @@ _setup_daemon() {
         SETUP_BINDIR=$(dirname "$(command -v xrootd)") \
         SETUP_CREDENTIALS=${CREDENTIALS:-} SETUP_TESTDIR=${BATS_TEST_DIRNAME:-} \
         SETUP_SETUPDIR=$SETUP_DIR \
-            XDG_CACHE_HOME="$rundir/cache" ${preload[@]+"${preload[@]}"} "$prog" $daemon -k "${SETUP_LOG_KEEP:-fifo}" -n "$name" \
+            XDG_CACHE_HOME="$rundir/cache" ${preload[@]+"${preload[@]}"} "$prog" $daemon -k "${SETUP_LOG_KEEP:-winch}" -n "$name" \
                 -a "$admin" -w "${rundir%/*}" -c "$rundir/$name.cfg" \
                 -l "${rundir%/*}/$prog.log" -s "$rundir/$prog.pid" "$@" \
                 < /dev/null > "$rundir/$prog.out" 2>&1 3>&- 4>&- &

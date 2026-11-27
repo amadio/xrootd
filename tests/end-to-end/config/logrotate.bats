@@ -62,8 +62,8 @@ teardown() {
     stop_servers
 }
 
-@test "the postrotate script makes the server open its log again" {
-    start_server
+@test "the postrotate script makes a server started with -k fifo open its log again" {
+    SETUP_LOG_KEEP=fifo start_server
     mv "$SERVER_LOG" "$SERVER_LOG-1"
 
     run -0 run_script postrotate "$SERVER_LOG"

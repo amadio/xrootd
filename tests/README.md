@@ -397,6 +397,9 @@ A test or a helper which starts a daemon directly must obey these conventions:
 - To preload a library into a daemon, such as `libcheckclose` in
   `tpc/http/curl.bats`, set `SETUP_PRELOAD` for `start_server`. Do not set
   `LD_PRELOAD`, which also loads the library into each program of the setup.
+- The daemons of the setup open their logs again when they read the named
+  pipe next to the log (`-k fifo`). To test another mode of the option
+  `-k`, for example `winch`, set `SETUP_LOG_KEEP` for `start_server`.
 - Put the path of the PID file on the command line of the daemon, for
   example with `-s`. `stop_pid_file` and `stop_servers` need it.
 - Set `all.pidpath`. Without it, `xrootd` writes its PID file to

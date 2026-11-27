@@ -3,7 +3,8 @@
 # The scripts of the rule for logrotate in config/xrootd.logrotate. logrotate
 # runs them as root, with the path of a log as $1, in a directory which the
 # xrootd account controls. The tests run them as an ordinary user. A stub
-# replaces setpriv, because only root can change the user.
+# replaces setpriv, because only root can change the user, and a stub replaces
+# systemctl, because the tests run without the units.
 
 load ../setup/server.bash
 
@@ -12,12 +13,13 @@ BATS_TEST_TIMEOUT=60
 
 RULE="$BATS_TEST_DIRNAME/../../../config/xrootd.logrotate"
 
-# Print the script <prerotate|postrotate> of the rule
+# Print the script <prerotate|postrotate|lastaction> of the rule
 rule_script() {
     sed -n "/^ *$1\$/,/^ *endscript\$/{/^ *$1\$/d;/^ *endscript\$/d;p;}" "$RULE"
 }
 
-# Run the script <prerotate|postrotate> as logrotate does, for the log <path>
+# Run the script <prerotate|postrotate|lastaction> as logrotate does, for the
+# log <path>
 run_script() {
     sh -c "$(rule_script "$1")" logrotate_script "$2"
 }
@@ -40,6 +42,15 @@ done
 exec "\$@"
 EOF
     chmod +x "$BATS_TEST_TMPDIR/bin/setpriv"
+
+    # The stub writes its arguments to systemctl.args, and exits with the
+    # status SYSTEMCTL_STATUS
+    cat > "$BATS_TEST_TMPDIR/bin/systemctl" <<EOF
+#!/bin/sh
+printf '%s ' "\$@" >> "$BATS_TEST_TMPDIR/systemctl.args"
+exit \${SYSTEMCTL_STATUS:-0}
+EOF
+    chmod +x "$BATS_TEST_TMPDIR/bin/systemctl"
     PATH="$BATS_TEST_TMPDIR/bin:$PATH"
 
     LOGDIR="$BATS_TEST_TMPDIR/log"
@@ -131,4 +142,29 @@ teardown() {
     echo line > "$LOGDIR/xrootd.log"
 
     run -0 run_script prerotate "$LOGDIR/xrootd.log"
+}
+
+@test "the last action sends SIGWINCH to the main process of each unit of the daemons" {
+    run -0 run_script lastaction '/var/log/xrootd/*/*.log /var/log/xrootd/*.log'
+    run -0 cat systemctl.args
+    assert_output "--kill-who=main --signal=SIGWINCH kill xrootd@*.service cmsd@*.service frm_purged@*.service frm_xfrd@*.service "
+}
+
+@test "the last action succeeds when systemctl fails" {
+    SYSTEMCTL_STATUS=1 run -0 run_script lastaction '/var/log/xrootd/*/*.log /var/log/xrootd/*.log'
+    assert_output ""
+}
+
+@test "a server started with -k winch opens its log again on SIGWINCH" {
+    SETUP_LOG_KEEP=winch start_server
+    mv "$SERVER_LOG" "$SERVER_LOG-1"
+
+    kill -WINCH "$(< "${SERVER_LOG%/*}/xrootd.pid")"
+    run -0 wait_for 10 test -f "$SERVER_LOG"
+}
+
+@test "a server started with -k winch makes no pipe next to its log" {
+    SETUP_LOG_KEEP=winch start_server
+
+    assert [ ! -e "${SERVER_LOG%/*}/.xrootd.log" ]
 }

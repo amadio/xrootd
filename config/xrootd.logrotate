@@ -19,10 +19,15 @@
   notifempty
   daily
   compress
+  # The daemons open their logs again after the signal, and until then they
+  # write to the rotated file. Thus, compress that file only at the next run.
+  delaycompress
 
-  # The daemon started with "-k fifo" opens its log again when it reads the
-  # named pipe .<log name> next to the log. The open does not block when no
-  # daemon reads the pipe, and does not follow a symbolic link.
+  # A daemon started with "-k fifo" opens its log again when it reads the
+  # named pipe .<log name> next to the log. The units of XRootD 6.2 and before
+  # use "-k fifo", and copies of these units can still be in use. The open
+  # does not block when no daemon reads the pipe, and does not follow a
+  # symbolic link.
   postrotate
     PIPE="${1%/*}/.${1##*/}"
     if [ -p "$PIPE" ] && [ ! -L "$PIPE" ]; then
@@ -30,5 +35,15 @@
         dd of="$PIPE" oflag=nonblock,nofollow conv=notrunc,nocreat status=none \
         2>/dev/null || :
     fi
+  endscript
+
+  # The units start the daemons with "-k winch". A daemon then opens its log
+  # again when it gets SIGWINCH. Only the main process gets the signal, not
+  # the programs that the daemon starts. logrotate runs this script one time,
+  # after it rotates all the logs.
+  lastaction
+    systemctl --kill-who=main --signal=SIGWINCH kill \
+      'xrootd@*.service' 'cmsd@*.service' \
+      'frm_purged@*.service' 'frm_xfrd@*.service' >/dev/null 2>&1 || :
   endscript
 }

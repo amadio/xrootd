@@ -14,7 +14,7 @@ EnvironmentFile=-/etc/default/xrootd
 EnvironmentFile=-/etc/sysconfig/xrootd
 EnvironmentFile=-/etc/xrootd/environment
 EnvironmentFile=-/etc/xrootd/%i/environment
-ExecStart=/usr/bin/cmsd -k fifo       \
+ExecStart=/usr/bin/cmsd -k winch      \
 	-a /run/xrootd -w /run/xrootd \
 	-c /etc/xrootd/xrootd-%i.cfg  \
 	-l /var/log/xrootd/cmsd.log   \

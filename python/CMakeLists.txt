@@ -1,5 +1,15 @@
 cmake_minimum_required(VERSION 3.18...4.1 FATAL_ERROR)
 
+# Set a default deployment target for the module on macOS. Without it, the module
+# requires the running version of macOS, which can be newer than the version that
+# the Python interpreter was built for. The wheel then gets a different name from
+# the one predicted below. The first version that supports arm64 is 11.0. Do not
+# use a cache variable, as it would have no effect, or affect the whole project.
+
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET AND NOT DEFINED ENV{MACOSX_DEPLOYMENT_TARGET})
+  set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0)
+endif()
+
 project(PyXRootD LANGUAGES CXX)
 
 find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
@@ -31,13 +41,12 @@ endif()
 configure_file(setup.py setup.py)
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/VERSION "${XRootD_VERSION_STRING}")
 
-# On macOS, the name of the wheel depends on the deployment target, so we
-# need to set one if it's not already set.
+# On macOS, the name of the wheel depends on the deployment target: the wheel
+# builder inspects the compiled module and raises the platform tag to match
+# its minimum OS version. When a deployment target is set, pass it on to the
+# tag prediction below and to the wheel build, so that the two agree.
 
-if(APPLE)
-  if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET ${CMAKE_SYSTEM_VERSION})
-  endif()
+if(APPLE AND CMAKE_OSX_DEPLOYMENT_TARGET)
   set(PYXROOTD_ENV ${CMAKE_COMMAND} -E env
     "MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}")
 endif()
